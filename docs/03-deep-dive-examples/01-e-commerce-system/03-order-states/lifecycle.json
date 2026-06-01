@@ -1,0 +1,40 @@
+{
+  "title": "Order States Lifecycle",
+  "description": "State transition model governing checkout phases and order fulfillments.",
+  "order": 1,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Finite State Machine (FSM) Lifecycle"
+    },
+    {
+      "type": "paragraph",
+      "text": "Order progression strictly enforces state transitions to avoid double-charging or shipping phantom orders. The states are mapped directly to SQL tables described in the [Database Relationships Map](03-deep-dive-examples/01-e-commerce-system/02-database-schema/relationships.json) and updated by the [Checkout Pipeline](03-deep-dive-examples/01-e-commerce-system/01-checkout-pipeline.json)."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. FSM State Transition Diagram"
+    },
+    {
+      "type": "diagram",
+      "format": "mermaid",
+      "code": "stateDiagram-v2\n    [*] --> Cart\n    Cart --> PendingPayment : Click Checkout\n    PendingPayment --> Paid : Stripe Webhook Success\n    PendingPayment --> Cart : Payment Failed / Timeout\n    Paid --> Shipped : Warehouse Pick & Pack\n    Shipped --> Delivered : Courier Signature Verified\n    Delivered --> [*]\n    \n    state Cart {\n        [*] --> AddingItems\n        AddingItems --> AddingItems\n    }\n    state Paid {\n        [*] --> AwaitingFulfillment\n        AwaitingFulfillment --> Packaged\n    }"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "State Transition Parameters"
+    },
+    {
+      "type": "table",
+      "headers": ["Source State", "Target State", "Event Trigger", "Action Executed"],
+      "rows": [
+        ["Cart", "PendingPayment", "Checkout button clicked", "Generate temporary Order ID with locked stock."],
+        ["PendingPayment", "Paid", "Webhook 'payment.succeeded'", "Charge captured; emit packing tickets."],
+        ["PendingPayment", "Cart", "Webhook 'payment.failed'", "Release stock reservations; notify customer."]
+      ]
+    }
+  ]
+}

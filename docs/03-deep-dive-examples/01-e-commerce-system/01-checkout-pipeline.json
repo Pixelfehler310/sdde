@@ -1,0 +1,40 @@
+{
+  "title": "E-Commerce Checkout Pipeline",
+  "description": "High-fidelity sequence sequence showing standard multi-component checkout requests execution.",
+  "order": 1,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Checkout Flow Operations"
+    },
+    {
+      "type": "paragraph",
+      "text": "When a customer initiates a payment transaction, the checkout API coordinates data flow across billing ledgers and gateway providers. It relies on the [Database Schema Relationship Document](03-deep-dive-examples/01-e-commerce-system/02-database-schema/relationships.json) to store records, and tracks progress using the [Order States Lifecycle Spec](03-deep-dive-examples/01-e-commerce-system/03-order-states/lifecycle.json)."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Multi-Tier Sequence Flowchart"
+    },
+    {
+      "type": "diagram",
+      "format": "mermaid",
+      "code": "sequenceDiagram\n    autonumber\n    actor Customer as Client Browser\n    participant API as Checkout Service\n    participant Stripe as Stripe Gateway\n    participant DB as Postgres Cache\n    \n    Customer->>API: POST /api/v1/checkout (payload)\n    API->>DB: Check inventory & hold items\n    DB-->>API: Items locked (200 OK)\n    API->>Stripe: Create Payment Intent (amount)\n    Stripe-->>API: Intent secret key token\n    API-->>Customer: Return clientSecret intent\n    Customer->>Stripe: Confirm Card Details\n    Stripe-->>Customer: Capture Status (Success)\n    Stripe->>API: Webhook: payment_intent.succeeded\n    API->>DB: Update order status to PAID\n    DB-->>API: Status committed\n    API-->>Customer: Push notification (Shipped)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Core Interaction Metrics"
+    },
+    {
+      "type": "table",
+      "headers": ["API Step", "Component", "Avg Latency (ms)", "Retry Threshold"],
+      "rows": [
+        ["POST /checkout", "Checkout API", "45 ms", "3 attempts"],
+        ["Create Intent", "Stripe API", "185 ms", "5 attempts"],
+        ["Inventory Lock", "Postgres Cache", "8 ms", "Infinite queue"]
+      ]
+    }
+  ]
+}

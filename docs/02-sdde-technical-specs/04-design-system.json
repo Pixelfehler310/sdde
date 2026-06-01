@@ -1,0 +1,45 @@
+{
+  "title": "Design System & Canvas",
+  "description": "Details of the dark glassmorphic interface and interactive diagram layers.",
+  "order": 4,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "UI Aesthetics & Custom Styles"
+    },
+    {
+      "type": "paragraph",
+      "text": "SDDE features a premium design system tailored around space-black backdrops and translucent glass layers. The primary objective is to offer visual clarity, rich interactivity, and responsive layouts."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "CSS Custom Properties"
+    },
+    {
+      "type": "paragraph",
+      "text": "The custom variables defined inside `frontend/index.html` orchestrate layout tokens, themes, and animations:"
+    },
+    {
+      "type": "table",
+      "headers": ["Custom Property", "Value (Dark Mode)", "Purpose"],
+      "rows": [
+        ["--bg-space", "#07080f", "Primary background space color."],
+        ["--glass-bg", "rgba(13, 16, 32, 0.75)", "Translucent backdrop card color."],
+        ["--glass-border", "rgba(99, 102, 241, 0.12)", "Soft glowing container border."],
+        ["--accent-indigo", "#6366f1", "Primary brand action element color."],
+        ["--accent-cyan", "#06b6d4", "Secondary accent color for codes/links."]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Interactive Canvas & Hydration"
+    },
+    {
+      "type": "paragraph",
+      "text": "To make Mermaid.js diagrams fully interactive, `frontend/app.js` performs on-demand hydration immediately after rendering. It wraps the compiled SVG inside a customizable container card, hook-in `svgPanZoom` for click/mousewheel controls, and renders an absolute control overlay for quick viewport adjustments (Zoom +, Zoom -, Reset)."
+    }
+  ]
+}

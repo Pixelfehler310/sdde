@@ -1,0 +1,44 @@
+{
+  "title": "VTT Engine",
+  "description": "System architecture and data flow spec of the Voice-to-Text translation engine.",
+  "order": 2,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "VTT Processing Pipeline"
+    },
+    {
+      "type": "paragraph",
+      "text": "The Voice-to-Text (VTT) Engine leverages a streaming chunking pipeline to convert incoming audio frames into accurate textual outputs. It utilizes a three-stage filter pipeline (Noise Gate, Gain Stabilizer, Acoustic Model) before emitting tokens."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Pipeline Diagram"
+    },
+    {
+      "type": "paragraph",
+      "text": "Below is the interactive pipeline map. You can scroll to zoom in/out and drag to pan across the diagram structure."
+    },
+    {
+      "type": "diagram",
+      "format": "mermaid",
+      "code": "graph TD\n    A[Audio Input Stream] --> B(Noise Gate Filter)\n    B --> C{Signal Level OK?}\n    C -- No --> D[Drop Frame]\n    C -- Yes --> E(Gain Stabilizer)\n    E --> F[Feature Extraction MFCC]\n    F --> G(Acoustic Transformer Model)\n    G --> H(Decoder Beam Search)\n    H --> I[Text Token Dispatcher]\n    \n    style A fill:#4f46e5,stroke:#818cf8,stroke-width:2px,color:#fff\n    style G fill:#06b6d4,stroke:#22d3ee,stroke-width:2px,color:#fff\n    style I fill:#10b981,stroke:#34d399,stroke-width:2px,color:#fff"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Core Pipeline Modules"
+    },
+    {
+      "type": "bullet-list",
+      "items": [
+        "**Noise Gate Filter**: Cuts off audio frames below -45dB to prevent background noise processing.",
+        "**Feature Extraction (MFCC)**: Generates 39 Mel-frequency cepstral coefficients every 10ms.",
+        "**Acoustic Model**: A 12-layer multi-head attention Transformer trained on speech datasets.",
+        "**Beam Search Decoder**: Combines linguistic probabilities to correct acoustic errors."
+      ]
+    }
+  ]
+}

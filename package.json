@@ -1,0 +1,24 @@
+{
+  "name": "spec-viewer",
+  "version": "1.0.0",
+  "description": "Spec-Driven JSON Documentation Engine (SDDE) - a lightweight, portable spec documentation system for AI pair-programming and humans.",
+  "type": "module",
+  "main": "bin/cli.js",
+  "bin": {
+    "spec-viewer": "./bin/cli.js"
+  },
+  "scripts": {
+    "start": "node bin/cli.js dev",
+    "validate:specs": "node .github/skills/sdde-spec-writer/scripts/validate-specs.js"
+  },
+  "keywords": [
+    "documentation",
+    "json-spec",
+    "sdde",
+    "mermaid",
+    "svg-pan-zoom",
+    "developer-tooling"
+  ],
+  "author": "Antigravity Senior Lead Architect",
+  "license": "MIT"
+}

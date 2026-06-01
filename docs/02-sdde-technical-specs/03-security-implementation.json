@@ -1,0 +1,50 @@
+{
+  "title": "Security Implementation",
+  "description": "Analysis of the path traversal defense mechanisms implemented in the local API routing layer.",
+  "order": 3,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Directory Traversal Protection"
+    },
+    {
+      "type": "paragraph",
+      "text": "Because SDDE is designed to run locally on developer workstations (often using `npx` inside active project directories), protecting target files from **Path Traversal Attacks** (e.g. `../../etc/passwd` or `../../package.json`) is a core security requirement."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Defense Mechanism Architecture"
+    },
+    {
+      "type": "paragraph",
+      "text": "The Node.js server inside `bin/cli.js` employs a strict **Path Prefix Check** using Node's native `path.resolve` utility. When a request to `/api/page?path=...` is received, the server performs the following steps:"
+    },
+    {
+      "type": "bullet-list",
+      "items": [
+        "**Step 1**: Reads the requested relative page parameter `path` from the query stream.",
+        "**Step 2**: Resolves the absolute path relative to the active `/docs` root: `const targetPath = path.resolve(docsDir, pagePath);`.",
+        "**Step 3**: Validates that the resolved absolute path starts strictly with the absolute path of the `/docs` directory: `if (!targetPath.startsWith(docsDir)) { ... }`.",
+        "**Step 4**: If the check fails, the request is immediately terminated, returning a **`403 Forbidden`** status with an error payload."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Code Reference & Flow"
+    },
+    {
+      "type": "paragraph",
+      "text": "Below is the exact native logic executed in the routing layer of `bin/cli.js`:"
+    },
+    {
+      "type": "bullet-list",
+      "items": [
+        "**Resolution Safety**: Resolving paths via `path.resolve` collapses double dots (`..`), directory separators, and symbolic links on Windows and Linux.",
+        "**String Anchoring**: The `startsWith` comparison acts as a foolproof anchoring match, ensuring no requests can read files outside the designated boundary."
+      ]
+    }
+  ]
+}

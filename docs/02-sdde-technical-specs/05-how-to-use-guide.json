@@ -1,0 +1,63 @@
+{
+  "title": "How to Use Guide",
+  "description": "Step-by-step manual for launching the CLI, drafting specifications, and cross-linking documents.",
+  "order": 5,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Getting Started with SDDE"
+    },
+    {
+      "type": "paragraph",
+      "text": "The Spec-Driven JSON Documentation Engine (SDDE) is designed for frictionless local execution. Writing new documentation involves drafting flat JSON files in your `/docs` directory. The engine will instantly parse them and build the dynamic tree."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. CLI Commands & Controls"
+    },
+    {
+      "type": "paragraph",
+      "text": "To launch the server locally on your workspace, open your terminal and run the CLI. Below is a list of typical startup commands:"
+    },
+    {
+      "type": "table",
+      "headers": ["Command", "Purpose", "Default Behavior"],
+      "rows": [
+        ["node bin/cli.js dev", "Starts local server inside current folder", "Hosts on port 3000 mapping './docs'."],
+        ["node bin/cli.js dev -p 8080", "Starts server on a custom port", "Hosts on port 8080 mapping './docs'."],
+        ["node bin/cli.js dev C:/custom/path", "Starts server mapping a custom path", "Hosts on port 3000 mapping target folder."]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Authoring Workflow"
+    },
+    {
+      "type": "paragraph",
+      "text": "Creating beautiful specs follows a clean, iterative flow. AIs or developers write structured JSON, verify it in the browser, and link files together using Markdown wiki paths:"
+    },
+    {
+      "type": "diagram",
+      "format": "mermaid",
+      "code": "graph LR\n    Create[1. Create JSON File] --> Config[2. Set Title & Order]\n    Config --> Add[3. Add Content Blocks]\n    Add --> Link[4. Link other specs]\n    Link --> Refresh[5. Verify live in Browser]\n    \n    style Create fill:#4f46e5,stroke:#818cf8,stroke-width:2px,color:#fff\n    style Add fill:#0891b2,stroke:#22d3ee,stroke-width:2px,color:#fff\n    style Refresh fill:#10b981,stroke:#34d399,stroke-width:2px,color:#fff"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Formatting Cheat Sheet"
+    },
+    {
+      "type": "bullet-list",
+      "items": [
+        "**Text Styling**: Bold terms using `**text**` and code formatting using `` `code` `` inside headings, paragraphs, bullet items, and table cells.",
+        "**Spec Links**: Cross-reference other documents using standard Markdown formatting: `[Welcome Index](index.json)`.",
+        "**Lists**: Populate lists by supplying a `bullet-list` block type with an array of text strings.",
+        "**Tables**: Populate data tables using a `table` block with flat string arrays for headers and row values.",
+        "**Mermaid Diagrams**: Supply a `diagram` block, set format to `'mermaid'`, and write code. Zooming and panning is hooked automatically."
+      ]
+    }
+  ]
+}

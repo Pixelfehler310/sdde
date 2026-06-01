@@ -1,0 +1,47 @@
+{
+  "title": "Welcome to SDDE",
+  "description": "The Spec-Driven JSON Documentation Engine is an ultra-compact, portable, and AI-optimized documentation ecosystem.",
+  "order": 1,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Introduction & Design Core"
+    },
+    {
+      "type": "paragraph",
+      "text": "SDDE addresses the fragility of modern documentation tools when modified by AI. By enforcing a **strict separation** of structured raw data (as flat JSON specs) from the UI rendering layer, it eliminates parsing crashes and ensures 100% reliable programmatic updates."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Core Features & Architectural Principles"
+    },
+    {
+      "type": "bullet-list",
+      "items": [
+        "**Zero-dependency backend**: Instant start (<5ms) and secure native node implementation.",
+        "**Zero configuration**: Folder-as-a-Tree hierarchy naturally maps file pathways.",
+        "**AI context-optimized**: Small modular files keep context limits and costs minimal.",
+        "**Interactive diagrams**: Code-to-diagrams using Mermaid.js with mouse drag and zoom controls."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "File Types & Data Formats"
+    },
+    {
+      "type": "paragraph",
+      "text": "Documentation assets are written according to strict, flat schemas. This guarantees validation and seamless translation into rich HTML interfaces. Compare the two system config files:"
+    },
+    {
+      "type": "table",
+      "headers": ["File Name", "Role", "Required Properties"],
+      "rows": [
+        ["spec.config.json", "Global configuration and theme management", "projectName, version"],
+        ["page.schema.json", "Page structure content schema", "title, content"]
+      ]
+    }
+  ]
+}

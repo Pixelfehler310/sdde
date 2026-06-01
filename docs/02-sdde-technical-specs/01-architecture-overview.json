@@ -1,0 +1,30 @@
+{
+  "title": "Architecture Overview",
+  "description": "Comprehensive blueprint of the SDDE compiling AST model, Node.js CLI server, and SPA frontend layers.",
+  "order": 1,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Core Pipeline Architecture"
+    },
+    {
+      "type": "paragraph",
+      "text": "The SDDE compiles target folders on-demand into an in-memory Abstract Syntax Tree (AST). It provides high-performance API endpoints to serve data to a visual-only SPA frontend. Below is the comprehensive data pipeline:"
+    },
+    {
+      "type": "diagram",
+      "format": "mermaid",
+      "code": "graph TD\n    Docs[docs/ directory] -->|1. Scan Folders| CLI[Node CLI AST Generator]\n    CLI -->|2. In-Memory Cache| Tree[Navigation Tree AST]\n    \n    SPA[SPA Frontend] -->|3. Fetch /api/tree| CLI\n    CLI -->|4. Return Config & Tree| SPA\n    \n    SPA -->|5. Click File Link| SPA\n    SPA -->|6. Lazy-Load /api/page?path=...| CLI\n    CLI -->|7. Sanitization Check| Shield{Traversal Shield}\n    \n    Shield -->|Access Denied| 403[403 Forbidden Response]\n    Shield -->|Access Granted| Read[Read file content]\n    Read -->|8. Serve Page JSON| SPA\n    \n    SPA -->|9. Render DOM Elements| SPA\n    SPA -->|10. Compile Mermaid| SPA\n    SPA -->|11. Ingest svg-pan-zoom| Canvas[Interactive Viewport]\n    \n    style Docs fill:#4f46e5,stroke:#818cf8,stroke-width:2px,color:#fff\n    style CLI fill:#0891b2,stroke:#22d3ee,stroke-width:2px,color:#fff\n    style Shield fill:#e11d48,stroke:#fda4af,stroke-width:2px,color:#fff\n    style Canvas fill:#10b981,stroke:#34d399,stroke-width:2px,color:#fff"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Zero-Dependency Advantage"
+    },
+    {
+      "type": "paragraph",
+      "text": "SDDE runs natively on modern Node.js versions without requiring standard HTTP libraries like Fastify or Express. By implementing custom static file mimes and path builders, SDDE starts in **< 5ms** and maintains a zero-vulnerability profile. This makes it ideal for running globally or via `npx` dynamically."
+    }
+  ]
+}

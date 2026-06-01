@@ -1,0 +1,72 @@
+{
+  "title": "Data Schemas & Formatting",
+  "description": "Validation details and formatting schemas that make SDDE perfect for AI generation and humans alike.",
+  "order": 2,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "JSON Validation Standards"
+    },
+    {
+      "type": "paragraph",
+      "text": "Because SDDE enforces a strict read-only parser, documentation files are defined via simple, flat schemas. This guarantees that generative AIs can write files without introducing broken HTML tags or script crashes."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Global Project Configuration Schema"
+    },
+    {
+      "type": "paragraph",
+      "text": "Defined in `spec.config.json` at the `/docs` folder root. Governs overall site metadata and active themes."
+    },
+    {
+      "type": "table",
+      "headers": ["Property", "Type", "Required", "Description / Valid Options"],
+      "rows": [
+        ["projectName", "string", "Yes", "The display name of the project shown at the top of the sidebar."],
+        ["version", "string", "Yes", "The current documentation version (e.g. '1.2.0')."],
+        ["theme", "string", "No", "Default UI theme. Options: 'dark' | 'light' | 'system'."]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Page Specification Content Schema"
+    },
+    {
+      "type": "paragraph",
+      "text": "Each content page must follow a structured list format. The main properties are:"
+    },
+    {
+      "type": "table",
+      "headers": ["Property", "Type", "Required", "Description"],
+      "rows": [
+        ["title", "string", "Yes", "The primary document title shown at the top of the page."],
+        ["description", "string", "No", "A summary subtitle explaining the document's scope."],
+        ["order", "integer", "No", "An index used to sort files in the navigation sidebar (1, 2, 3, etc.)."],
+        ["content", "array", "Yes", "A collection of content block objects, detailed below."]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Content Blocks Definition"
+    },
+    {
+      "type": "paragraph",
+      "text": "The content array contains specific structural block types:"
+    },
+    {
+      "type": "bullet-list",
+      "items": [
+        "**heading**: Renders titles. Requires `level` (1 to 6) and `text` (supports bold and code formats).",
+        "**paragraph**: Renders blocks of text. Requires `text` (supports bold and code formats).",
+        "**bullet-list**: Renders lists. Requires `items` (an array of text strings).",
+        "**table**: Renders data grids. Requires `headers` (string array) and `rows` (an array of string arrays).",
+        "**diagram**: Renders flowchart graphs. Requires `format` ('mermaid') and `code` (Mermaid diagram markup)."
+      ]
+    }
+  ]
+}

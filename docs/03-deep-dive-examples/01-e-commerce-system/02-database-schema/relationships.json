@@ -1,0 +1,40 @@
+{
+  "title": "Database Relationships Map",
+  "description": "Entity Relationship Diagram modeling user profiles, products, order items, and payment ledgers.",
+  "order": 1,
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Checkout Relational Schema Map"
+    },
+    {
+      "type": "paragraph",
+      "text": "The transactions ledger utilizes strict foreign key schemas to lock item prices and sync billing details. Review the parent [Checkout Pipeline Flow Specifications](03-deep-dive-examples/01-e-commerce-system/01-checkout-pipeline.json) or [Order States Lifecycle Document](03-deep-dive-examples/01-e-commerce-system/03-order-states/lifecycle.json) to see operational states."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Entity Relationship (ER) Diagram"
+    },
+    {
+      "type": "diagram",
+      "format": "mermaid",
+      "code": "erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ ORDER_ITEM : contains\n    ORDER ||--|| TRANSACTION : bills\n    PRODUCT ||--o{ ORDER_ITEM : catalogued-in\n    \n    CUSTOMER {\n        int customer_id PK\n        string email\n        string billing_address\n    }\n    \n    ORDER {\n        int order_id PK\n        int customer_id FK\n        string status\n        timestamp created_at\n    }\n    \n    ORDER_ITEM {\n        int item_id PK\n        int order_id FK\n        int product_id FK\n        int quantity\n        decimal price_at_checkout\n    }\n    \n    TRANSACTION {\n        int transaction_id PK\n        int order_id FK\n        string gateway_token\n        decimal amount\n    }\n    \n    PRODUCT {\n        int product_id PK\n        string name\n        int stock_level\n    }"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Table Definitions & Indexes"
+    },
+    {
+      "type": "table",
+      "headers": ["Table Name", "Index Field", "Index Type", "Implications"],
+      "rows": [
+        ["CUSTOMER", "email", "UNIQUE BTREE", "Fast profile lookups during checkouts."],
+        ["ORDER", "customer_id", "FOREIGN HASH", "Instant customer orders histories retrieval."],
+        ["ORDER_ITEM", "order_id, product_id", "PRIMARY COMPOSITE", "Guarantees no duplicate cataloging inside orders."]
+      ]
+    }
+  ]
+}
