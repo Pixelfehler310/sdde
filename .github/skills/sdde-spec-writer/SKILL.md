@@ -32,7 +32,7 @@ Use this skill when working on SDDE documentation pages in `docs/`.
 3. Draft or edit the JSON so the root object includes `title` and `content`, and add `description` or `order` when needed for navigation clarity.
 4. Validate each content block against the allowed schema before finishing.
 5. Check every internal Markdown link against the `docs/` root.
-6. Run the validator with `npm run validate:specs` or `node .github/skills/sdde-spec-writer/scripts/validate-specs.js`.
+6. Run the validator with `npx sdde validate`, `npm run docs:validate`, or `npm run validate:specs` depending on the workspace setup.
 7. If validation fails, fix the reported file or link and rerun until clean.
 
 ## Decision Points

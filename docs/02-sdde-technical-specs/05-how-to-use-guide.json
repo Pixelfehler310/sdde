@@ -1,6 +1,6 @@
 {
   "title": "How to Use Guide",
-  "description": "Step-by-step manual for launching the CLI, drafting specifications, and cross-linking documents.",
+  "description": "Step-by-step manual for installing SDDE from npm, launching the CLI, drafting specifications, and cross-linking documents.",
   "order": 5,
   "content": [
     {
@@ -10,30 +10,50 @@
     },
     {
       "type": "paragraph",
-      "text": "The Spec-Driven JSON Documentation Engine (SDDE) is designed for frictionless local execution. Writing new documentation involves drafting flat JSON files in your `/docs` directory. The engine will instantly parse them and build the dynamic tree."
+      "text": "The Spec-Driven JSON Documentation Engine (SDDE) is designed for frictionless local execution and is now installable directly from npm. Writing documentation still happens as flat JSON files in your `/docs` directory, while the packaged CLI serves, validates, and scaffolds the workspace."
     },
     {
       "type": "heading",
       "level": 2,
-      "text": "1. CLI Commands & Controls"
+      "text": "1. Install & Bootstrap"
     },
     {
       "type": "paragraph",
-      "text": "To launch the server locally on your workspace, open your terminal and run the CLI. Below is a list of typical startup commands:"
+      "text": "Install SDDE in the consuming repository as a dev dependency, then scaffold the local docs workspace and copied skill files:"
     },
     {
       "type": "table",
       "headers": ["Command", "Purpose", "Default Behavior"],
       "rows": [
-        ["node bin/cli.js dev", "Starts local server inside current folder", "Hosts on port 3000 mapping './docs'."],
-        ["node bin/cli.js dev -p 8080", "Starts server on a custom port", "Hosts on port 8080 mapping './docs'."],
-        ["node bin/cli.js dev C:/custom/path", "Starts server mapping a custom path", "Hosts on port 3000 mapping target folder."]
+        ["npm install -D @pixelfehler310/sdde", "Installs the published SDDE package from npm", "Adds the CLI and packaged skill assets to node_modules."],
+        ["npx sdde init", "Scaffolds the local docs workspace", "Creates `docs/`, starter specs, and `.github/skills/sdde-spec-writer/` if missing."],
+        ["npx sdde sync-skill", "Refreshes copied skill files after package updates", "Updates the local skill copy without changing user docs."]
       ]
     },
     {
       "type": "heading",
       "level": 2,
-      "text": "2. Authoring Workflow"
+      "text": "2. CLI Commands & Controls"
+    },
+    {
+      "type": "paragraph",
+      "text": "Once the package is installed, run the CLI from the consuming repository. Below is a list of the typical runtime and validation commands:"
+    },
+    {
+      "type": "table",
+      "headers": ["Command", "Purpose", "Default Behavior"],
+      "rows": [
+        ["npx sdde dev", "Starts the local docs server inside the current workspace", "Hosts on port 3000 mapping `./docs`."],
+        ["npx sdde dev -p 8080", "Starts the server on a custom port", "Hosts on port 8080 mapping `./docs`."],
+        ["npx sdde dev C:/custom/path", "Starts the server with a custom docs path", "Hosts on port 3000 mapping the provided target folder."],
+        ["npx sdde validate", "Validates all specs in the docs tree", "Checks schema compliance and internal markdown links under `./docs`."],
+        ["npm run docs:validate", "Runs the generated validation script shortcut", "Available after `npx sdde init` updates package scripts."]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Authoring Workflow"
     },
     {
       "type": "paragraph",
@@ -47,7 +67,7 @@
     {
       "type": "heading",
       "level": 2,
-      "text": "3. Formatting Cheat Sheet"
+      "text": "4. Formatting Cheat Sheet"
     },
     {
       "type": "bullet-list",

@@ -39,27 +39,68 @@ sdde/
 
 ## 🛠️ Installation & Usage
 
-You can use the engine locally inside the project folder:
+You can use SDDE either from this repository during development or as a lightweight dev dependency in another workspace.
 
-### 1. Run the Local Server
-From the root of the `sdde/` folder, spin up the server:
+### 1. Install from npm
+Install SDDE as a dev dependency in the consuming repository:
 ```bash
-node bin/cli.js dev
+npm install -D @pixelfehler310/sdde
+```
+
+If you want to work on SDDE itself, clone this repository and use the same CLI commands locally from the repository root.
+
+### 1.1 Initialize a Consumer Workspace
+From the root of the consuming repository, scaffold the minimum SDDE setup:
+```bash
+npx sdde init
+```
+This creates `docs/` if needed, writes starter specs, copies the SDDE skill into `.github/skills/sdde-spec-writer/`, and adds `docs:dev` and `docs:validate` scripts to the local `package.json` when present.
+
+### 1.2 Install in CI or a Fresh Environment
+In non-interactive environments, use the same package name directly:
+```bash
+npm install --save-dev @pixelfehler310/sdde
+```
+
+### 2. Run the Local Server
+From the root of the consuming repository, spin up the server:
+```bash
+npx sdde dev
 ```
 Alternatively, specify a custom port or target directory:
 ```bash
-node bin/cli.js dev --port 8080 C:\path\to\custom\docs
+npx sdde dev --port 8080 C:\path\to\custom\docs
 ```
 
-### 1.1 Validate Documentation Specs
+### 2.1 Validate Documentation Specs
 Before concluding documentation changes, validate the full docs tree:
 ```bash
-npm run validate:specs
+npx sdde validate
 ```
 
-### 2. View in Browser
+If you used `sdde init`, the generated package scripts are also available:
+```bash
+npm run docs:dev
+npm run docs:validate
+```
+
+### 2.2 Update the Copied Skill
+When the package version changes, sync the packaged skill into the current repository:
+```bash
+npx sdde sync-skill
+```
+Add `--force` to overwrite existing skill files.
+
+### 3. View in Browser
 Open the following link to view your interactive spec dashboard:
 * [http://localhost:3000](http://localhost:3000)
+
+### 4. Publish Updates
+When releasing a new package version, publish directly to the public npm registry:
+```bash
+npm publish --access public
+```
+Because the package is public on npm, consumers do not need GitHub Packages configuration anymore.
 
 ---
 

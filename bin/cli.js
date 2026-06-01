@@ -9,57 +9,489 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const frontendDir = path.resolve(__dirname, '../frontend');
+const packageRootDir = path.resolve(__dirname, '..');
+const packagedSkillDir = path.resolve(packageRootDir, '.github/skills/sdde-spec-writer');
 
-// Default target docs directory (relative to where command is run)
-let docsDir = path.resolve(process.cwd(), 'docs');
-
-// Simple CLI Argument Parsing
 const args = process.argv.slice(2);
-let port = 3000;
+const command = args[0] && !args[0].startsWith('-') ? args[0] : 'dev';
+const commandArgs = command === 'dev' || command === 'validate' || command === 'init' || command === 'sync-skill'
+  ? args.slice(1)
+  : args;
 
-// Parse arguments e.g., 'dev', '--port', '8080', or custom path
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--port' || args[i] === '-p') {
-    const p = parseInt(args[i + 1], 10);
-    if (!isNaN(p)) {
-      port = p;
-      i++;
+if (command === 'dev') {
+  const options = parseCommandOptions(commandArgs);
+  startDevServer(options);
+} else if (command === 'validate') {
+  process.exitCode = validateDocs(getDocsDir(commandArgs));
+} else if (command === 'init') {
+  initializeWorkspace(commandArgs);
+} else if (command === 'sync-skill') {
+  syncSkill(commandArgs);
+} else if (command === 'help' || command === '--help' || command === '-h') {
+  printHelp();
+} else {
+  console.error(`[SDDE] Unknown command: ${command}`);
+  printHelp();
+  process.exitCode = 1;
+}
+
+function parseCommandOptions(argv) {
+  let docsDir = path.resolve(process.cwd(), 'docs');
+  let port = 3000;
+
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === '--port' || arg === '-p') {
+      const parsedPort = parseInt(argv[index + 1], 10);
+      if (!Number.isNaN(parsedPort)) {
+        port = parsedPort;
+        index++;
+      }
+      continue;
     }
-  } else if (args[i] !== 'dev' && !args[i].startsWith('-')) {
-    // If it's a positional argument and not 'dev', treat it as custom docs directory
-    docsDir = path.resolve(process.cwd(), args[i]);
+
+    if (arg === '--docs-dir' || arg === '-d') {
+      if (argv[index + 1]) {
+        docsDir = path.resolve(process.cwd(), argv[index + 1]);
+        index++;
+      }
+      continue;
+    }
+
+    if (!arg.startsWith('-')) {
+      docsDir = path.resolve(process.cwd(), arg);
+    }
+  }
+
+  return { docsDir, port };
+}
+
+function getDocsDir(argv) {
+  return parseCommandOptions(argv).docsDir;
+}
+
+function startDevServer({ docsDir, port }) {
+  ensureDocsDir(docsDir);
+
+  const server = http.createServer((req, res) => {
+    // Enable CORS
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
+    const pathname = parsedUrl.pathname;
+
+    if (pathname === '/api/tree') {
+      handleTreeRequest(docsDir, res);
+      return;
+    }
+
+    if (pathname === '/api/page') {
+      handlePageRequest(docsDir, parsedUrl, res);
+      return;
+    }
+
+    let targetFile = path.join(frontendDir, pathname === '/' ? 'index.html' : pathname);
+    if (!fs.existsSync(targetFile) || fs.statSync(targetFile).isDirectory()) {
+      targetFile = path.join(frontendDir, 'index.html');
+    }
+
+    serveStaticFile(targetFile, res);
+  });
+
+  server.listen(port, () => {
+    console.log('\n======================================================');
+    console.log('SDDE is running');
+    console.log(`   - Server: http://localhost:${port}`);
+    console.log(`   - Docs directory: ${docsDir}`);
+    console.log('======================================================\n');
+  });
+}
+
+function initializeWorkspace(argv) {
+  const docsDir = getDocsDir(argv);
+  const targetSkillDir = path.resolve(process.cwd(), '.github/skills/sdde-spec-writer');
+
+  ensureDocsDir(docsDir);
+  ensureDefaultDocs(docsDir);
+  syncSkillTo(targetSkillDir, false);
+  ensurePackageScripts();
+
+  console.log(`[SDDE] Workspace initialized in ${process.cwd()}`);
+  console.log(`[SDDE] Docs directory ready at ${docsDir}`);
+  console.log(`[SDDE] Skill installed at ${targetSkillDir}`);
+}
+
+function syncSkill(argv) {
+  const overwrite = argv.includes('--force');
+  const targetSkillDir = path.resolve(process.cwd(), '.github/skills/sdde-spec-writer');
+  syncSkillTo(targetSkillDir, overwrite);
+  console.log(`[SDDE] Skill synchronized to ${targetSkillDir}`);
+}
+
+function syncSkillTo(targetSkillDir, overwrite) {
+  if (!fs.existsSync(packagedSkillDir)) {
+    throw new Error(`Packaged skill directory not found at ${packagedSkillDir}`);
+  }
+
+  copyDirectory(packagedSkillDir, targetSkillDir, overwrite);
+}
+
+function ensureDefaultDocs(docsDir) {
+  writeJsonIfMissing(path.join(docsDir, 'spec.config.json'), {
+    projectName: 'SDDE Project',
+    version: '1.0.0',
+    theme: 'system'
+  });
+
+  writeJsonIfMissing(path.join(docsDir, 'index.json'), {
+    title: 'Welcome to SDDE',
+    description: 'Start writing lightweight JSON specs in this docs folder.',
+    order: 1,
+    content: [
+      {
+        type: 'heading',
+        level: 1,
+        text: 'Getting Started'
+      },
+      {
+        type: 'paragraph',
+        text: 'Run `npx sdde dev` to preview your documentation locally.'
+      },
+      {
+        type: 'bullet-list',
+        items: [
+          'Create flat JSON files under `docs/`.',
+          'Use the copied skill in `.github/skills/` for AI-assisted authoring.',
+          'Validate changes with `npx sdde validate`.'
+        ]
+      }
+    ]
+  });
+}
+
+function ensurePackageScripts() {
+  const packageJsonPath = path.resolve(process.cwd(), 'package.json');
+  if (!fs.existsSync(packageJsonPath)) {
+    return;
+  }
+
+  let packageJson;
+  try {
+    packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  } catch (error) {
+    console.warn(`[SDDE] Skipping package.json script updates: ${error.message}`);
+    return;
+  }
+
+  const nextScripts = {
+    ...(packageJson.scripts || {}),
+    'docs:dev': 'sdde dev',
+    'docs:validate': 'sdde validate'
+  };
+
+  if (
+    packageJson.scripts?.['docs:dev'] === nextScripts['docs:dev'] &&
+    packageJson.scripts?.['docs:validate'] === nextScripts['docs:validate']
+  ) {
+    return;
+  }
+
+  packageJson.scripts = nextScripts;
+  fs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`, 'utf8');
+}
+
+function ensureDocsDir(docsDir) {
+  if (!fs.existsSync(docsDir)) {
+    console.log(`[SDDE] Creating docs directory at ${docsDir}`);
+    fs.mkdirSync(docsDir, { recursive: true });
   }
 }
 
-// Ensure docs directory exists
-if (!fs.existsSync(docsDir)) {
-  console.log(`[SDDE] Warning: Target directory "${docsDir}" does not exist.`);
-  console.log(`[SDDE] Creating default "docs" folder...`);
-  fs.mkdirSync(docsDir, { recursive: true });
+function writeJsonIfMissing(filePath, json) {
+  if (fs.existsSync(filePath)) {
+    return;
+  }
+
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(json, null, 2)}\n`, 'utf8');
 }
 
-// Helper to sanitize strings to Title Case visual names
+function copyDirectory(sourceDir, targetDir, overwrite) {
+  fs.mkdirSync(targetDir, { recursive: true });
+  const entries = fs.readdirSync(sourceDir, { withFileTypes: true });
+
+  for (const entry of entries) {
+    const sourcePath = path.join(sourceDir, entry.name);
+    const targetPath = path.join(targetDir, entry.name);
+
+    if (entry.isDirectory()) {
+      copyDirectory(sourcePath, targetPath, overwrite);
+      continue;
+    }
+
+    if (!overwrite && fs.existsSync(targetPath)) {
+      continue;
+    }
+
+    fs.copyFileSync(sourcePath, targetPath);
+  }
+}
+
+function validateDocs(docsDir) {
+  if (!fs.existsSync(docsDir)) {
+    console.error('[Error] Docs directory not found at:', docsDir);
+    return 1;
+  }
+
+  console.log('======================================================');
+  console.log('SDDE Spec Validator');
+  console.log('======================================================\n');
+
+  let totalFiles = 0;
+  let errorsCount = 0;
+  const allFiles = [];
+
+  function scanDocs(dir) {
+    const items = fs.readdirSync(dir, { withFileTypes: true });
+    for (const item of items) {
+      if (item.name.startsWith('.') || item.name === 'node_modules') {
+        continue;
+      }
+      const absPath = path.join(dir, item.name);
+      if (item.isDirectory()) {
+        scanDocs(absPath);
+      } else if (item.isFile() && item.name.endsWith('.json') && item.name !== 'spec.config.json') {
+        allFiles.push(absPath);
+      }
+    }
+  }
+
+  function collectTexts(block) {
+    const texts = [];
+    if (typeof block.text === 'string') texts.push(block.text);
+    if (Array.isArray(block.items)) texts.push(...block.items.filter(item => typeof item === 'string'));
+    if (Array.isArray(block.headers)) texts.push(...block.headers.filter(item => typeof item === 'string'));
+    if (Array.isArray(block.rows)) {
+      for (const row of block.rows) {
+        if (Array.isArray(row)) {
+          texts.push(...row.filter(cell => typeof cell === 'string'));
+        }
+      }
+    }
+    return texts;
+  }
+
+  scanDocs(docsDir);
+  console.log(`Scanning ${allFiles.length} specification files...\n`);
+
+  for (const file of allFiles) {
+    totalFiles++;
+    const relativePath = path.relative(docsDir, file).replace(/\\/g, '/');
+    console.log(`- Validating spec: ${relativePath}`);
+
+    let content;
+    try {
+      content = fs.readFileSync(file, 'utf8');
+    } catch (error) {
+      console.error(`  [FAIL] Could not read file: ${error.message}`);
+      errorsCount++;
+      continue;
+    }
+
+    let json;
+    try {
+      json = JSON.parse(content);
+    } catch (error) {
+      console.error(`  [FAIL] Invalid JSON syntax: ${error.message}`);
+      errorsCount++;
+      continue;
+    }
+
+    if (typeof json.title !== 'string' || json.title.length === 0) {
+      console.error('  [FAIL] Missing or invalid root key: "title"');
+      errorsCount++;
+    }
+    if (!Array.isArray(json.content)) {
+      console.error('  [FAIL] Missing or invalid root key: "content" (must be an array)');
+      errorsCount++;
+      continue;
+    }
+
+    for (const [index, block] of json.content.entries()) {
+      const blockRef = `content[${index}]`;
+      if (typeof block?.type !== 'string') {
+        console.error(`  [FAIL] ${blockRef} missing key "type"`);
+        errorsCount++;
+        continue;
+      }
+
+      const validTypes = new Set(['heading', 'paragraph', 'bullet-list', 'table', 'diagram']);
+      if (!validTypes.has(block.type)) {
+        console.error(`  [FAIL] ${blockRef} has invalid type "${block.type}"`);
+        errorsCount++;
+        continue;
+      }
+
+      if (block.type === 'heading') {
+        if (typeof block.text !== 'string') {
+          console.error(`  [FAIL] ${blockRef} (heading) missing "text"`);
+          errorsCount++;
+        }
+        if (
+          block.level !== undefined &&
+          (typeof block.level !== 'number' || block.level < 1 || block.level > 6)
+        ) {
+          console.error(`  [FAIL] ${blockRef} (heading) invalid "level" (1-6)`);
+          errorsCount++;
+        }
+      }
+
+      if (block.type === 'paragraph' && typeof block.text !== 'string') {
+        console.error(`  [FAIL] ${blockRef} (paragraph) missing "text"`);
+        errorsCount++;
+      }
+
+      if (block.type === 'bullet-list' && !Array.isArray(block.items)) {
+        console.error(`  [FAIL] ${blockRef} (bullet-list) missing "items" array`);
+        errorsCount++;
+      }
+
+      if (block.type === 'table') {
+        if (!Array.isArray(block.headers)) {
+          console.error(`  [FAIL] ${blockRef} (table) missing "headers" array`);
+          errorsCount++;
+        }
+        if (!Array.isArray(block.rows)) {
+          console.error(`  [FAIL] ${blockRef} (table) missing "rows" array`);
+          errorsCount++;
+        }
+      }
+
+      if (block.type === 'diagram') {
+        if (block.format !== 'mermaid') {
+          console.error(`  [FAIL] ${blockRef} (diagram) must use format "mermaid"`);
+          errorsCount++;
+        }
+        if (typeof block.code !== 'string') {
+          console.error(`  [FAIL] ${blockRef} (diagram) missing "code"`);
+          errorsCount++;
+        }
+      }
+
+      for (const text of collectTexts(block)) {
+        const linkRegex = /\[.*?\]\((.*?)\)/g;
+        let match;
+        while ((match = linkRegex.exec(text)) !== null) {
+          const linkPath = match[1];
+          if (linkPath.startsWith('http://') || linkPath.startsWith('https://')) {
+            continue;
+          }
+
+          const resolvedLinkPath = path.resolve(docsDir, linkPath);
+          if (!fs.existsSync(resolvedLinkPath)) {
+            console.error(`  [LINK BROKEN] In ${blockRef}: missing file "${linkPath}"`);
+            errorsCount++;
+          }
+        }
+      }
+    }
+  }
+
+  console.log('\n======================================================');
+  if (errorsCount === 0) {
+    console.log(`[SUCCESS] All ${totalFiles} specifications validated with 0 errors.`);
+    console.log('======================================================\n');
+    return 0;
+  }
+
+  console.error(`[FAILURE] Validation failed with ${errorsCount} error(s).`);
+  console.log('======================================================\n');
+  return 1;
+}
+
+function printHelp() {
+  console.log(`SDDE commands:
+  sdde dev [docsDir] [--port 3000]
+  sdde validate [docsDir|--docs-dir path]
+  sdde init [docsDir|--docs-dir path]
+  sdde sync-skill [--force]`);
+}
+
+function handleTreeRequest(docsDir, res) {
+  try {
+    const tree = buildNavTree(docsDir);
+    let config = { projectName: 'SDDE Spec Engine', version: '1.0.0', theme: 'system' };
+    const configPath = path.join(docsDir, 'spec.config.json');
+    if (fs.existsSync(configPath)) {
+      try {
+        config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      } catch (error) {
+        console.error('[SDDE] Failed to parse spec.config.json:', error.message);
+      }
+    }
+
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ config, tree }));
+  } catch (error) {
+    res.writeHead(500, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Failed to scan documentation tree.', details: error.message }));
+  }
+}
+
+function handlePageRequest(docsDir, parsedUrl, res) {
+  const pagePath = parsedUrl.searchParams.get('path');
+  if (!pagePath) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Missing path parameter' }));
+    return;
+  }
+
+  const targetPath = path.resolve(docsDir, pagePath);
+  if (!targetPath.startsWith(docsDir)) {
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Access denied: Directory traversal detected' }));
+    return;
+  }
+
+  if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Page not found' }));
+    return;
+  }
+
+  try {
+    const content = fs.readFileSync(targetPath, 'utf8');
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(content);
+  } catch (error) {
+    res.writeHead(500, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Failed to read page content.', details: error.message }));
+  }
+}
+
 function toTitleCase(str) {
-  // Remove sorting prefix (e.g. "01-", "02_")
   let clean = str.replace(/^\d+[-_]/, '');
-  // Remove file extension
   clean = clean.replace(/\.json$/, '');
-  // Replace hyphens and underscores with spaces
   clean = clean.replace(/[-_]+/g, ' ');
-  // Capitalize words
   return clean.split(' ').map(word => {
     if (!word) return '';
     return word.charAt(0).toUpperCase() + word.slice(1);
   }).join(' ');
 }
 
-// Recursively builds the folder navigation tree
 function buildNavTree(dirPath, relativePath = '') {
   const items = fs.readdirSync(dirPath, { withFileTypes: true });
   const children = [];
 
   for (const item of items) {
-    // Exclude common ignored folders/files
     if (item.name.startsWith('.') || item.name === 'node_modules' || item.name === 'package.json') {
       continue;
     }
@@ -69,22 +501,19 @@ function buildNavTree(dirPath, relativePath = '') {
 
     if (item.isDirectory()) {
       const dirChildren = buildNavTree(itemAbsPath, itemRelPath);
-      // Only include directories if they contain files or subfolders
       if (dirChildren.length > 0) {
         children.push({
           name: toTitleCase(item.name),
           type: 'directory',
-          path: itemRelPath.replace(/\\/g, '/'), // normalization for URLs
+          path: itemRelPath.replace(/\\/g, '/'),
           children: dirChildren
         });
       }
     } else if (item.isFile() && item.name.endsWith('.json')) {
-      // Don't include global spec config in navigation items directly
       if (item.name === 'spec.config.json') {
         continue;
       }
 
-      // Read file to parse Title & Order metadata if available
       let fileTitle = toTitleCase(item.name);
       let order = 999;
       try {
@@ -92,36 +521,30 @@ function buildNavTree(dirPath, relativePath = '') {
         const json = JSON.parse(fileContent);
         if (json.title) fileTitle = json.title;
         if (typeof json.order === 'number') order = json.order;
-      } catch (err) {
-        // Fallback to filename-based values if JSON is malformed
+      } catch {
       }
 
       children.push({
         name: fileTitle,
         type: 'file',
         path: itemRelPath.replace(/\\/g, '/'),
-        order: order
+        order
       });
     }
   }
 
-  // Sort: First by order (if available), then alphabetically
   children.sort((a, b) => {
     const aOrder = typeof a.order === 'number' ? a.order : 999;
     const bOrder = typeof b.order === 'number' ? b.order : 999;
-    
     if (aOrder !== bOrder) {
       return aOrder - bOrder;
     }
-    
-    // Sort directories before files, or use string sorting
     return a.name.localeCompare(b.name);
   });
 
   return children;
 }
 
-// Serves static files with correct content types
 function serveStaticFile(filePath, res) {
   const ext = path.extname(filePath).toLowerCase();
   const mimeTypes = {
@@ -133,19 +556,19 @@ function serveStaticFile(filePath, res) {
     '.jpg': 'image/jpeg',
     '.gif': 'image/gif',
     '.svg': 'image/svg+xml',
-    '.ico': 'image/x-icon',
+    '.ico': 'image/x-icon'
   };
 
   const contentType = mimeTypes[ext] || 'application/octet-stream';
 
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
-      if (err.code === 'ENOENT') {
+  fs.readFile(filePath, (error, data) => {
+    if (error) {
+      if (error.code === 'ENOENT') {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('404 Not Found');
       } else {
         res.writeHead(500, { 'Content-Type': 'text/plain' });
-        res.end(`Server Error: ${err.code}`);
+        res.end(`Server Error: ${error.code}`);
       }
       return;
     }
@@ -153,97 +576,3 @@ function serveStaticFile(filePath, res) {
     res.end(data);
   });
 }
-
-// HTTP Server definition
-const server = http.createServer((req, res) => {
-  // Enable CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    res.end();
-    return;
-  }
-
-  const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
-  const pathname = parsedUrl.pathname;
-
-  // API Endpoints
-  if (pathname === '/api/tree') {
-    try {
-      const tree = buildNavTree(docsDir);
-      
-      // Load global config if exists
-      let config = { projectName: 'SDDE Spec Engine', version: '1.0.0', theme: 'system' };
-      const configPath = path.join(docsDir, 'spec.config.json');
-      if (fs.existsSync(configPath)) {
-        try {
-          config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-        } catch (e) {
-          console.error('[SDDE] Failed to parse spec.config.json:', e.message);
-        }
-      }
-
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ config, tree }));
-    } catch (err) {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Failed to scan documentation tree.', details: err.message }));
-    }
-    return;
-  }
-
-  if (pathname === '/api/page') {
-    const pagePath = parsedUrl.searchParams.get('path');
-    if (!pagePath) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Missing path parameter' }));
-      return;
-    }
-
-    // Security: Resolve absolute path and prevent directory traversal
-    const targetPath = path.resolve(docsDir, pagePath);
-    if (!targetPath.startsWith(docsDir)) {
-      res.writeHead(403, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Access denied: Directory traversal detected' }));
-      return;
-    }
-
-    if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
-      res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Page not found' }));
-      return;
-    }
-
-    try {
-      const content = fs.readFileSync(targetPath, 'utf8');
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(content);
-    } catch (err) {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Failed to read page content.', details: err.message }));
-    }
-    return;
-  }
-
-  // Serve SPA Frontend statically
-  let targetFile = path.join(frontendDir, pathname === '/' ? 'index.html' : pathname);
-
-  // Security: Fallback / index serving for SPA routing or fallback to index.html if file doesn't exist
-  if (!fs.existsSync(targetFile) || fs.statSync(targetFile).isDirectory()) {
-    targetFile = path.join(frontendDir, 'index.html');
-  }
-
-  serveStaticFile(targetFile, res);
-});
-
-// Start Server on available port
-server.listen(port, () => {
-  console.log('\n======================================================');
-  console.log(`🚀 Spec-Driven JSON Documentation Engine (SDDE) is running`);
-  console.log(`   - Server: http://localhost:${port}`);
-  console.log(`   - Docs directory: ${docsDir}`);
-  console.log(`======================================================\n`);
-});

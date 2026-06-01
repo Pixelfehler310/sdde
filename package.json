@@ -1,15 +1,27 @@
 {
-  "name": "spec-viewer",
+  "name": "@pixelfehler310/sdde",
   "version": "1.0.0",
   "description": "Spec-Driven JSON Documentation Engine (SDDE) - a lightweight, portable spec documentation system for AI pair-programming and humans.",
   "type": "module",
   "main": "bin/cli.js",
   "bin": {
+    "sdde": "./bin/cli.js",
     "spec-viewer": "./bin/cli.js"
+  },
+  "files": [
+    "bin/",
+    "frontend/",
+    ".github/skills/sdde-spec-writer/",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pixelfehler310/sdde.git"
   },
   "scripts": {
     "start": "node bin/cli.js dev",
-    "validate:specs": "node .github/skills/sdde-spec-writer/scripts/validate-specs.js"
+    "dev": "node bin/cli.js dev",
+    "validate:specs": "node bin/cli.js validate"
   },
   "keywords": [
     "documentation",
@@ -20,5 +32,9 @@
     "developer-tooling"
   ],
   "author": "Antigravity Senior Lead Architect",
-  "license": "MIT"
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Pixelfehler310/sdde/issues"
+  },
+  "homepage": "https://github.com/Pixelfehler310/sdde#readme"
 }
